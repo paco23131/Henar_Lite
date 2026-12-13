@@ -1,26 +1,272 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Henar Lite - Lienzo Interactivo</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HENAR Lite</title>
+  <meta name="theme-color" content="#1e1e1e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Barra de herramientas superior -->
-  <header class="toolbar">
-    <div class="brand">Henar Lite</div>
-    <div class="actions">
-      <button id="add-btn" class="btn primary">+ Añadir Tecla</button>
-      <button id="mode-btn" class="btn secondary">Modo: Edición</button>
-      <button id="reset-btn" class="btn danger">Limpiar Todo</button>
+  <!-- Barra superior con iconos -->
+  <header id="topbar" aria-label="Barra de herramientas">
+    <div class="topbar-left">
+      <label class="mode-switch" for="modeToggle" title="Cambiar entre Modo Básico y Modo Pro">
+        <span class="mode-label">Básico</span>
+        <input type="checkbox" id="modeToggle" aria-label="Modo Pro">
+        <span class="android-switch" aria-hidden="true">
+          <span class="android-switch-thumb"></span>
+        </span>
+        <span class="mode-label">Pro</span>
+      </label>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btn-popup-instrumento" class="topbar-btn" type="button" title="Instrumento" aria-label="Instrumento">🎹</button>
+      <button id="btn-popup-rejilla" class="topbar-btn" type="button" title="Configuración de Rejilla" aria-label="Configuración de Rejilla">⊞</button>
+      <span class="topbar-sep" aria-hidden="true"></span>
+      <button id="btnModoAjustes" class="topbar-btn" type="button" title="Modo Edición / Ajustes" aria-label="Modo Edición / Ajustes">🛠</button>
+      <span class="topbar-sep" aria-hidden="true"></span>
+      <button id="btn-popup-respaldo" class="topbar-btn" type="button" title="Copias de Seguridad" aria-label="Copias de Seguridad">💾</button>
+      <button id="btn-popup-sonidos" class="topbar-btn" type="button" title="Gestor de Sonidos" aria-label="Gestor de Sonidos">🎵</button>
+      <button id="btn-popup-ajustes" class="topbar-btn" type="button" title="Ajustes" aria-label="Ajustes">⚙</button>
     </div>
   </header>
 
-  <!-- Espacio vacío (Lienzo interactivo) -->
-  <main id="canvas"></main>
+  <!-- Los pads se dibujan desde app.js dentro de este contenedor -->
+  <main id="pads" aria-label="Pads"></main>
 
-  <script src="main.js"></script>
+  <!-- Barra inferior de creación rápida en modo edición (Piano + Color picker + Controles) -->
+  <footer id="bottom-piano-bar" class="bottom-piano-bar" style="display: none;" aria-label="Generador de pads">
+    <div class="piano-bar-header">
+      <span class="piano-bar-title">Arrastra una tecla o función a la rejilla:</span>
+      <div id="dockColorPicker" class="dock-color-picker" aria-label="Elegir color de la nueva tecla"></div>
+    </div>
+    <div id="dockControls" class="dock-controls" aria-label="Funciones del piano"></div>
+    <div class="dock-piano-wrapper">
+      <button id="btnPianoScrollIzq" class="dock-scroll-btn" type="button" title="Octavas más graves" aria-label="Desplazar piano a la izquierda">◀</button>
+      <div id="dockPianoContainer" class="dock-piano-container">
+        <div id="dockPiano" class="dock-piano"></div>
+      </div>
+      <button id="btnPianoScrollDer" class="dock-scroll-btn" type="button" title="Octavas más agudas" aria-label="Desplazar piano a la derecha">▶</button>
+    </div>
+  </footer>
+
+  <!-- POPUP: Selector de Instrumento -->
+  <div id="popup-instrumento" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <h3>Instrumento</h3>
+      <div class="form-group">
+        <label for="select-instrumento">Seleccionar instrumento:</label>
+        <select id="select-instrumento" aria-label="Seleccionar instrumento"></select>
+      </div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-modal-secondary" data-close-popup="popup-instrumento">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP: Configuración de Rejilla -->
+  <div id="popup-rejilla" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <h3>Configuración de Rejilla</h3>
+      <div class="form-row-2columns">
+        <div class="form-group">
+          <label for="input-cols">Columnas:</label>
+          <input type="number" id="input-cols" min="5" max="100" value="26">
+        </div>
+        <div class="form-group">
+          <label for="input-filas">Filas:</label>
+          <input type="number" id="input-filas" min="5" max="100" value="9">
+        </div>
+      </div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-modal-secondary" data-close-popup="popup-rejilla">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP: Copias de Seguridad -->
+  <div id="popup-respaldo" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <h3>Copias de Seguridad</h3>
+      <div class="popup-stack">
+        <button id="btnExportar" type="button" class="btn-modal-primary">Exportar Ajustes (.json)</button>
+        <button id="btnImportarTrigger" type="button" class="btn-modal-secondary">Importar Ajustes</button>
+        <input type="file" id="fileInput" accept=".json,.txt" style="display: none;">
+        <hr style="border-color: var(--border-subtle); width: 100%; margin: 6px 0;">
+        <button id="btnExportarZip" type="button" class="btn-modal-primary">📦 Exportar Paquete Completo (.zip)</button>
+        <button id="btnImportarZipTrigger" type="button" class="btn-modal-secondary">📦 Importar Paquete (.zip)</button>
+        <input type="file" id="fileInputZip" accept=".zip" style="display: none;">
+      </div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-modal-secondary" data-close-popup="popup-respaldo">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP: Ajustes -->
+  <div id="popup-ajustes" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <h3>Ajustes</h3>
+      <div class="form-group">
+        <label for="select-tema">Tema:</label>
+        <select id="select-tema">
+          <option value="oscuro">Oscuro</option>
+          <option value="claro">Claro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="select-conflicto-tecla">Si una tecla se repite:</label>
+        <select id="select-conflicto-tecla">
+          <option value="preguntar">Preguntar siempre</option>
+          <option value="intercambiar">Intercambiar teclas</option>
+          <option value="desasignar">Dejar el otro pad sin asignar</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Restaurar configuración del piano:</label>
+        <button id="btnRestaurarDefecto" type="button" class="btn-modal-danger">Restaurar modo actual por defecto</button>
+      </div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-modal-secondary" data-close-popup="popup-ajustes">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP: Conflicto de tecla -->
+  <div id="popup-conflicto-tecla" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <h3>Tecla ya asignada</h3>
+      <p id="conflictoTeclaTexto">Esta tecla ya está asignada a otro pad. ¿Qué quieres hacer?</p>
+      <label class="checkbox-row">
+        <input type="checkbox" id="recordarConflictoCheck">
+        <span>Recordar opción para próximos ajustes</span>
+      </label>
+      <div class="modal-buttons">
+        <button id="btnConflictoIntercambiar" type="button" class="btn-modal-primary">Intercambiar</button>
+        <button id="btnConflictoDesasignar" type="button" class="btn-modal-secondary">Dejar sin asignar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIGURACIÓN DE PAD -->
+  <div id="configModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <h3>Configurar Pad</h3>
+      <p id="selectedPadLabel">Pad seleccionado: -</p>
+
+      <div class="form-group">
+        <label>Tecla del teclado asignada:</label>
+        <button id="modalKeyBtn" type="button" class="btn-asignar-tecla">Pulsa para cambiar tecla</button>
+      </div>
+
+      <div class="form-group">
+        <label>Color del Pad:</label>
+        <div id="padColorPalette" class="color-palette" role="radiogroup" aria-label="Color del Pad"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="padTypeSelect">Tipo de Pad:</label>
+        <select id="padTypeSelect">
+          <option value="nota">Nota Musical</option>
+          <option value="control">Control de Sistema</option>
+        </select>
+      </div>
+
+      <div id="configNotaGroup">
+        <div class="form-row-2columns">
+          <div class="form-group">
+            <label for="noteSelect">Nota:</label>
+            <select id="noteSelect">
+              <option value="C">C (Do)</option>
+              <option value="C#">C# / Db</option>
+              <option value="D">D (Re)</option>
+              <option value="D#">D# / Eb</option>
+              <option value="E">E (Mi)</option>
+              <option value="F">F (Fa)</option>
+              <option value="F#">F# / Gb</option>
+              <option value="G">G (Sol)</option>
+              <option value="G#">G# / Ab</option>
+              <option value="A">A (La)</option>
+              <option value="A#">A# / Bb</option>
+              <option value="B">B (Si)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="octaveSelect">Escala (Octava):</label>
+            <select id="octaveSelect">
+              <option value="-1">-1</option>
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5" selected>5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="configControlGroup" style="display: none;">
+        <div class="form-group">
+          <label for="controlActionSelect">Acción de Control:</label>
+          <select id="controlActionSelect">
+            <option value="subir">Subir volumen (+)</option>
+            <option value="bajar">Bajar volumen (-)</option>
+            <option value="instrumento_mas">Cambio instrumento Up</option>
+            <option value="instrumento_menos">Cambio instrumento Down</option>
+            <option value="tonalidad_mas">Subir tonalidad</option>
+            <option value="tonalidad_menos">Bajar tonalidad</option>
+            <option value="escala_mas">Subir escala</option>
+            <option value="escala_menos">Bajar escala</option>
+            <option value="voz_toggle">Activar / desactivar voz</option>
+            <option value="sustain">Sustain</option>
+            <option value="escalador">Escalador</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-buttons">
+        <button id="saveConfigBtn" type="button" class="btn-modal-primary">Guardar</button>
+        <button id="closeModalBtn" type="button" class="btn-modal-secondary">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP: Gestor de Sonidos -->
+  <div id="popup-sonidos" class="modal-overlay" style="display: none;">
+    <div class="modal-content modal-sonidos">
+      <h3>🎵 Gestor de Sonidos</h3>
+      <p class="sonidos-desc">
+        Puedes seleccionar <strong>varios archivos a la vez</strong> (<code>.mp3</code>, <code>.wav</code>, <code>.ogg</code>, <code>.sf2</code>, <code>.sf3</code>) o un archivo <strong><code>.zip</code></strong> que los contenga.
+        Para asignarlos automáticamente, cada archivo debe tener el <strong>nombre exacto</strong> indicado en su fila (por ejemplo <code>voz-modo-basico.mp3</code>, <code>voz-piano.mp3</code>; para notas sostenidas usa <code>s</code> en lugar de <code>#</code>, ej: <code>Cs4.mp3</code>).
+      </p>
+      <div class="sonidos-toolbar">
+        <button id="btnCargarMasivo" type="button" class="btn-modal-primary">📂 Cargar archivos o ZIP</button>
+        <input type="file" id="inputSonidosMasivo" accept=".mp3,.sf2,.sf3,.wav,.ogg,.zip" multiple style="display:none;">
+        <span id="sonidos-espacio" class="sonidos-espacio"></span>
+      </div>
+      <div id="sonidos-lista" class="sonidos-lista"></div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-modal-secondary" data-close-popup="popup-sonidos">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
 </body>
 </html>
