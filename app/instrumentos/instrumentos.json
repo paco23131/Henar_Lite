@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "banco": "FluidR3Mono GM (MS_General v0.1 alfa), licencia MIT. Ver LICENCIA-FluidR3Mono.md",
+  "recorte": [21,108],
+  "velocidad": 100,
+  "instrumentos": [
+    {"id":"piano","nombre":"Piano","programa":0,"archivo":"piano.sf3","rango":[21,108]},
+    {"id":"sintetizador","nombre":"Sintetizador","programa":80,"archivo":"sintetizador.sf3","rango":[21,108]},
+    {"id":"guitarra-espanola","nombre":"Guitarra española","programa":24,"archivo":"guitarra-espanola.sf3","rango":[21,108]},
+    {"id":"guitarra-acustica","nombre":"Guitarra acústica","programa":25,"archivo":"guitarra-acustica.sf3","rango":[21,108]},
+    {"id":"guitarra-electrica","nombre":"Guitarra eléctrica","programa":27,"archivo":"guitarra-electrica.sf3","rango":[21,108]},
+    {"id":"bajo","nombre":"Bajo","programa":33,"archivo":"bajo.sf3","rango":[21,84]},
+    {"id":"trompeta","nombre":"Trompeta","programa":56,"archivo":"trompeta.sf3","rango":[21,108]},
+    {"id":"arpa","nombre":"Arpa","programa":46,"archivo":"arpa.sf3","rango":[21,108]},
+    {"id":"violin","nombre":"Violín","programa":40,"archivo":"violin.sf3","rango":[21,103]}
+  ]
+}
