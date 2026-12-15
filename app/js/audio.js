@@ -156,6 +156,7 @@ export async function ciclarInstrumento(delta = 1) {
   guardarInstrumento(nuevo.id);
   const selector = document.getElementById("select-instrumento");
   if (selector) selector.value = nuevo.id;
+  actualizarBarraEstado();
 
   // Reproducir aviso de voz del instrumento o aviso visual
   await reproducirAvisoVoz(`voz-${nuevo.id}.mp3`, `Instrumento: ${nuevo.nombre}`);
@@ -169,6 +170,7 @@ let vozActiva = true;
 export function cambiarVolumen(delta) {
   volumeValue = Math.max(0, Math.min(1, Math.round((volumeValue + delta) * 100) / 100));
   Motor.volumen(volumeValue);
+  actualizarBarraEstado();
   reproducirAvisoVoz("voz-volumen.mp3", `Volumen: ${Math.round(volumeValue * 100)}%`);
 }
 
@@ -178,6 +180,7 @@ export function cambiarOctava(delta) {
   const numOctavas = octaveOffset / 12;
   const signo = numOctavas > 0 ? "+" : "";
   const claveVoz = delta > 0 ? "voz-octava-mas.mp3" : "voz-octava-menos.mp3";
+  actualizarBarraEstado();
   reproducirAvisoVoz(claveVoz, `Octava: ${signo}${numOctavas}`);
 }
 
@@ -185,6 +188,7 @@ export function cambiarTonalidad(delta) {
   octaveOffset += delta;
   octaveOffset = Math.max(-36, Math.min(36, octaveOffset));
   const signo = octaveOffset > 0 ? "+" : "";
+  actualizarBarraEstado();
   reproducirAvisoVoz("voz-tonalidad.mp3", `Tonalidad: ${signo}${octaveOffset} st`);
 }
 
@@ -194,6 +198,7 @@ export function toggleVoz(activo) {
     try { fuenteVozActual.stop(); } catch (_) {}
     fuenteVozActual = null;
   }
+  actualizarBarraEstado();
   const claveVoz = vozActiva ? "voz-activada.mp3" : "voz-desactivada.mp3";
   reproducirAvisoVoz(claveVoz, `Voz: ${vozActiva ? "Activada" : "Desactivada"}`, true);
   return vozActiva;
@@ -203,6 +208,7 @@ export function toggleSustain(activo) {
   const nuevoEstado = activo !== undefined ? activo : !sustainActive;
   if (nuevoEstado === sustainActive) return;
   sustainActive = nuevoEstado;
+  actualizarBarraEstado();
   const claveVoz = sustainActive ? "voz-sustain-on.mp3" : "voz-sustain-off.mp3";
   reproducirAvisoVoz(claveVoz, `Sustain: ${sustainActive ? "ON" : "OFF"}`);
 
@@ -272,25 +278,23 @@ export async function empezarSonido(i) {
   }
 }
 
+const mp3Retenidos = [];
+
 export function pararSonido(i) {
   if (!sonando[i]) return;
   delete sonando[i];
 
-  // Si era una muestra MP3, apagar con fade-out suave
   if (fuentesMp3Pads.has(i)) {
-    const { source, gainNode } = fuentesMp3Pads.get(i);
+    const entrada = fuentesMp3Pads.get(i);
     fuentesMp3Pads.delete(i);
-    try {
-      const ctx = Motor.iniciar();
-      gainNode.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.05);
-      setTimeout(() => {
-        try { source.stop(); } catch (_) {}
-      }, 60);
-    } catch (_) {}
+    if (sustainActive) {
+      mp3Retenidos.push(entrada);
+      return;
+    }
+    apagarFuenteMp3(entrada);
     return;
   }
 
-  // Con el pedal de sustain activo, la nota se retiene hasta que se suelte el pedal
   if (sustainActive) {
     const clave = "sustain-" + ++contadorSustain;
     Motor.renombrar(i, clave);
@@ -298,6 +302,14 @@ export function pararSonido(i) {
     return;
   }
   Motor.parar(i);
+}
+
+function apagarFuenteMp3({ source, gainNode }) {
+  try {
+    const ctx = Motor.iniciar();
+    gainNode.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.05);
+    setTimeout(() => { try { source.stop(); } catch (_) {} }, 60);
+  } catch (_) {}
 }
 
 //NEW
@@ -344,6 +356,7 @@ export function aplicarEscalaAPads(indiceEscala = escalaActual, baseMidi = 60, a
   }
 
   guardarAjustes();
+  actualizarBarraEstado();
   if (anunciar) {
     const texto = escaladorActivo
       ? `Escalador ON · ${NOMBRES_ESCALAS[idx]}`
@@ -363,4 +376,46 @@ export function cambiarEscala(delta = 1) {
   // Si el usuario pulsa Esc ▲ / Esc ▼ estando apagado, se activa automáticamente
   if (!escaladorActivo) setEscaladorActivo(true);
   aplicarEscalaAPads(escalaActual + delta, 60, true);
+}
+
+export function actualizarBarraEstado() {
+  const inst = instrumentoPorId(instrumentoActual);
+  const nombreInst = inst ? inst.nombre : instrumentoActual;
+
+  const elInst = document.getElementById("ind-instrumento");
+  if (elInst) {
+    elInst.textContent = `Inst: ${nombreInst}`;
+    elInst.classList.add("activo");
+  }
+
+  const elEscala = document.getElementById("ind-escala");
+  if (elEscala) {
+    const nombreEsc = NOMBRES_ESCALAS[escalaActual] || "Mayor";
+    elEscala.textContent = escaladorActivo ? `Escala: ${nombreEsc}` : "Escalador: OFF";
+    elEscala.classList.toggle("activo", escaladorActivo);
+  }
+
+  const elTon = document.getElementById("ind-tonalidad");
+  if (elTon) {
+    const signo = octaveOffset > 0 ? "+" : "";
+    elTon.textContent = `Ton: ${signo}${octaveOffset} st`;
+    elTon.classList.toggle("activo", octaveOffset !== 0);
+  }
+
+  const elSust = document.getElementById("ind-sustain");
+  if (elSust) {
+    elSust.textContent = `Sustain: ${sustainActive ? "ON" : "OFF"}`;
+    elSust.classList.toggle("activo", sustainActive);
+  }
+
+  const elVoz = document.getElementById("ind-voz");
+  if (elVoz) {
+    elVoz.textContent = `Voz: ${vozActiva ? "ON" : "OFF"}`;
+    elVoz.classList.toggle("activo", vozActiva);
+  }
+
+  const elVol = document.getElementById("ind-volumen");
+  if (elVol) {
+    elVol.textContent = `Vol: ${Math.round(volumeValue * 100)}%`;
+  }
 }

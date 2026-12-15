@@ -228,7 +228,7 @@ export function dibujarPads(obtenerModoEdicion = () => false, abrirModalCallback
     boton.type = "button";
     
     const esControl = ajustes[i].tipo === "control";
-    boton.className = esControl ? "pad control-pad" : "pad";
+    boton.className = esControl ? "pad control-surface" : "pad";
     
     if (!esControl) {
       boton.style.setProperty("--color", ajustes[i].color || COLORES[i % COLORES.length]);

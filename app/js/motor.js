@@ -160,8 +160,10 @@ export function tocar(clave, midi, idInstrumento, velocidad) {
   if (instrumento && sintetizador) {
     sintetizador.noteOn(instrumento.canal, midi, velocidad);
     sonando[clave] = { tipo: "instrumento", canal: instrumento.canal, midi };
+    return true;
   } else {
     empezarTono(clave, midi);
+    return false;
   }
 }
 

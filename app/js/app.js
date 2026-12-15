@@ -1,5 +1,5 @@
 import { configRejilla, guardarRejilla, instrumentoActual, setInstrumentoActual, guardarInstrumento, ajustes, exportarDatosAjustes, importarDatosAjustes, INSTRUMENTOS, cargarListaInstrumentos, cambiarModoPro, esModoProActivo, COLORES, guardarAjustes, restaurarAjustesPorDefectoActual, escalaActual } from './config.js';
-import { cargarInstrumentoReal, mostrarAviso, reproducirAvisoVoz, aplicarEscalaAPads } from './audio.js';
+import { cargarInstrumentoReal, mostrarAviso, reproducirAvisoVoz, aplicarEscalaAPads, actualizarBarraEstado } from './audio.js';
 import { dibujarPads, activarPad, soltarPad, soltarTodos, hayColision, nombreNota, ETIQUETAS_ACCION } from './pads.js';
 import { abrirModal, getEsperandoTeclaModal, setEsperandoTeclaModal, setTemporalTecla } from './modal.js';
 import { abrirModalSonidos, cerrarModalSonidos, cargarArchivosMasivo } from './modal-sonidos.js';
@@ -42,7 +42,7 @@ function toggleModoEdicion(activo) {
   modoEdicionActivo = activo !== undefined ? activo : !modoEdicionActivo;
   document.body.classList.toggle("modo-edicion-activo", modoEdicionActivo);
   if (btnModoAjustes) {
-    btnModoAjustes.classList.toggle("active-mode", modoEdicionActivo);
+    btnModoAjustes.classList.toggle("activo", modoEdicionActivo);
     btnModoAjustes.textContent = modoEdicionActivo ? "✓" : "🛠";
   }
   if (bottomPianoBar) {
@@ -72,7 +72,7 @@ function iniciarArrastreDesdeDock(e, { html, esControl, color }, crearPadFn) {
   const cellHInit = rectPadsInit.height / configRejilla.rows;
 
   const ghost = document.createElement("div");
-  ghost.className = esControl ? "drag-ghost control-ghost" : "drag-ghost";
+  ghost.className = esControl ? "drag-ghost control-surface" : "drag-ghost";
   ghost.style.width = `${Math.max(36, cellWInit * 2 - 4)}px`;
   ghost.style.height = `${Math.max(44, cellHInit * 3 - 4)}px`;
   ghost.innerHTML = html;
@@ -154,12 +154,12 @@ function inicializarDockPiano() {
   COLORES.forEach((col) => {
     const sw = document.createElement("button");
     sw.type = "button";
-    sw.className = "dock-color-swatch" + (col.toLowerCase() === colorNuevoPad.toLowerCase() ? " selected" : "");
+    sw.className = "color-swatch is-round" + (col.toLowerCase() === colorNuevoPad.toLowerCase() ? " selected" : "");
     sw.style.backgroundColor = col;
     sw.setAttribute("aria-label", col);
     sw.addEventListener("click", () => {
       colorNuevoPad = col;
-      document.querySelectorAll(".dock-color-swatch").forEach((s) => s.classList.remove("selected"));
+      document.querySelectorAll(".color-swatch.is-round").forEach((s) => s.classList.remove("selected"));
       sw.classList.add("selected");
     });
     dockColorPicker.appendChild(sw);
@@ -170,7 +170,7 @@ function inicializarDockPiano() {
     dockControls.innerHTML = "";
     CONTROLES_DOCK.forEach((ctrl) => {
       const btn = document.createElement("div");
-      btn.className = "dock-control-btn";
+      btn.className = "control-surface";
       btn.textContent = ctrl.texto;
       btn.title = ctrl.titulo;
       btn.dataset.accion = ctrl.accion;
@@ -483,6 +483,7 @@ if (selectInstrumento) {
     const nuevoVal = selectInstrumento.value;
     setInstrumentoActual(nuevoVal);
     guardarInstrumento(nuevoVal);
+    actualizarBarraEstado();
     await cargarInstrumentoReal(nuevoVal);
   });
 }
@@ -666,8 +667,10 @@ abrirDB().catch((err) => console.warn("No se pudo abrir IndexedDB:", err));
 if (esModoProActivo()) {
   aplicarEscalaAPads(escalaActual, 60, false);
 }
+actualizarBarraEstado();
 redibujarApp();
 cargarListaInstrumentos().then(() => {
   rellenarSelectorInstrumentos();
+  actualizarBarraEstado();
   cargarInstrumentoReal(instrumentoActual);
 });
